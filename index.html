@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DEEPWORK — Pomodoro</title>
+<style>
+  :root{
+    --bg:#050507;
+    --panel: rgba(255,255,255,0.04);
+    --accent:#00ffd1;
+    --accent-2:#00b89a;
+    --muted: rgba(255,255,255,0.6);
+    --glass: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family: Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;}
+  .app {
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap: 28px;
+    height:100vh;
+    padding:28px;
+  }
+
+  /* LEFT: Timer big */
+  .left {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border-radius:18px;
+    background: radial-gradient(1200px 600px at 10% 30%, rgba(0,255,209,0.03), transparent 8%),
+                linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    padding:34px;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .brand {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+    user-select:none;
+  }
+  .logo {
+    width:54px;height:54px;border-radius:12px;
+    background: linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow: 0 8px 30px rgba(0,255,209,0.06), inset 0 -6px 16px rgba(0,0,0,0.2);
+    font-weight:700;color:#001;
+    font-size:20px;
+  }
+  .brand h1 {
+    margin:0;font-size:22px;color:var(--accent);
+    text-shadow: 0 6px 28px rgba(0,255,209,0.08);
+    letter-spacing:0.6px;
+  }
+  .timer {
+    font-weight:800;
+    font-variant-numeric: tabular-nums;
+    font-size:13rem;
+    line-height:1;
+    text-align:center;
+    color: #dffef6;
+    text-shadow:
+      0 12px 40px rgba(0,255,209,0.06),
+      0 0 32px rgba(0,255,209,0.12),
+      0 0 80px rgba(0,255,209,0.06);
+    padding: 12px 24px;
+    margin-bottom:18px;
+  }
+
+  .controls {
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .mode-btn, .action-btn {
+    border:0;cursor:pointer;border-radius:12px;padding:12px 18px;font-weight:700;
+    background:var(--panel); color:var(--accent);
+    transition: transform .14s ease, box-shadow .14s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .mode-btn.active {
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:#001;
+    transform: translateY(-3px);
+    box-shadow: 0 18px 60px rgba(0,255,209,0.08);
+  }
+  .action-btn {
+    background: linear-gradient(90deg,#fff 0%, #e8fffb 100%);
+    color:#001;
+  }
+
+  /* RIGHT: sidebar */
+  .right {
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    padding:18px;
+    border-radius:16px;
+    background: var(--glass);
+    border: 1px solid rgba(255,255,255,0.03);
+    overflow:auto;
+  }
+
+  .input-row {
+    display:flex;gap:10px;align-items:center;
+  }
+  input[type="text"]{
+    flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);
+    background:transparent;color:#fff;font-size:15px;outline:none;
+  }
+  .small {
+    font-size:13px;color:var(--muted);
+  }
+
+  .stats {
+    display:flex;gap:10px;flex-wrap:wrap;
+  }
+  .stat {
+    flex:1;min-width:120px;padding:12px;border-radius:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .stat h4{margin:0;color:var(--muted);font-weight:600;font-size:13px}
+  .stat p{margin:8px 0 0 0;font-size:22px;font-weight:800;color:var(--accent)}
+
+  .subjects {
+    margin-top:6px;
+  }
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+  th{color:var(--muted);font-weight:700;font-size:13px}
+
+  .player {
+    margin-top:8px;
+    border-radius:12px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  .hint {
+    margin-top:8px;font-size:13px;color:var(--muted);
+  }
+
+  /* responsive */
+  @media (max-width:920px){
+    .app{grid-template-columns: 1fr; padding:16px; gap:12px;}
+    .timer{font-size:7rem}
+  }
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Deepwork Pomodoro app">
+    <!-- LEFT -->
+    <div class="left" aria-hidden="false">
+      <div class="brand" aria-hidden="true">
+        <div class="logo">DW</div>
+        <h1>DEEPWORK</h1>
+        <h1>GATE</h1>
+      </div>
+
+      <div id="timer" class="timer" role="timer" aria-live="polite">50:00</div>
+
+      <div class="controls" aria-hidden="false">
+        <button id="mode25" class="mode-btn">25 / 5</button>
+        <button id="mode50" class="mode-btn active">50 / 10</button>
+        <button id="startBtn" class="action-btn">Start</button>
+        <button id="pauseBtn" class="mode-btn">Pause</button>
+        <button id="resetBtn" class="mode-btn">Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <aside class="right">
+      <div>
+        <div class="input-row">
+          <input id="subjectInput" type="text" placeholder="Current subject (e.g., Power Systems)" aria-label="Subject name">
+          <button id="addSessionBtn" class="mode-btn">+ Add</button>
+        </div>
+        <div class="hint">Tip: press <strong>+ Add</strong> after finishing a session to log it under the subject.</div>
+      </div>
+
+      <div class="stats" aria-hidden="false">
+        <div class="stat">
+          <h4>Today's Sessions</h4>
+          <p id="dailySessions">0</p>
+        </div>
+        <div class="stat">
+          <h4>Weekly Sessions</h4>
+          <p id="weeklySessions">0</p>
+        </div>
+        <div class="stat">
+          <h4>Monthly Sessions</h4>
+          <p id="monthlySessions">0</p>
+        </div>
+      </div>
+
+      <div class="subjects">
+        <h3 style="margin:8px 0 10px 0">Subject-wise Progress</h3>
+        <div style="max-height:220px;overflow:auto;">
+          <table id="subjectTable" aria-live="polite">
+            <thead><tr><th>Subject</th><th>Sessions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="player" id="playerWrap" title="Lofi Hip-Hop playlist (Spotify)">
+            <!-- Updated embed to artist as requested -->
+            <iframe id="spotifyPlayer"
+              src="https://open.spotify.com/embed/artist/7xxrAPVVTZaXLTXfvwABVF"
+              width="100%" height="190" frameborder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture">
+            </iframe>
+          </div>
+        <div class="hint">If music doesn't start automatically, click the play button inside the player (browser autoplay policies).</div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* ======== Timer logic ======== */
+let workSeconds = 50 * 60; // default 50
+let breakSeconds = 10 * 60;
+let timeLeft = workSeconds;
+let isRunning = false;
+let inBreak = false;
+let intervalId = null;
+
+// Stats and storage
+const STORAGE_KEY = "deepwork_stats_v1";
+let stats = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  daily:0, weekly:0, monthly:0, lastDate: new Date().toDateString(), subjects:{}
+};
+
+const timerEl = document.getElementById('timer');
+const dailyEl = document.getElementById('dailySessions');
+const weeklyEl = document.getElementById('weeklySessions');
+const monthlyEl = document.getElementById('monthlySessions');
+const subjectTableBody = document.querySelector('#subjectTable tbody');
+
+function formatTime(s){
+  const m = Math.floor(s/60);
+  const sec = s%60;
+  return String(m).padStart(2,'0') + ":" + String(sec).padStart(2,'0');
+}
+function updateDisplay(){ timerEl.textContent = formatTime(timeLeft); }
+
+// Mode buttons
+const mode25 = document.getElementById('mode25');
+const mode50 = document.getElementById('mode50');
+
+mode25.addEventListener('click', ()=>{ setMode(25,5); activateModeBtn(mode25); });
+mode50.addEventListener('click', ()=>{ setMode(50,10); activateModeBtn(mode50); });
+
+function activateModeBtn(btn){
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setMode(w,b){
+  workSeconds = w*60; breakSeconds = b*60;
+  inBreak = false;
+  timeLeft = workSeconds;
+  updateDisplay();
+}
+
+// Start, Pause, Reset
+document.getElementById('startBtn').addEventListener('click', startTimer);
+document.getElementById('pauseBtn').addEventListener('click', pauseTimer);
+document.getElementById('resetBtn').addEventListener('click', resetTimer);
+
+function tick(){
+  if(timeLeft > 0){
+    timeLeft--;
+    updateDisplay();
+  } else {
+    // session ended
+    if(!inBreak){
+      // finished a work session — auto-prompt to add session
+      notify("Work session complete — add it to your subject.");
+      // switch to break
+      inBreak = true;
+      timeLeft = breakSeconds;
+      updateDisplay();
+    } else {
+      // finished break — switch to next work
+      inBreak = false;
+      timeLeft = workSeconds;
+      updateDisplay();
+      notify("Break over. Ready for the next session!");
+    }
+  }
+}
+
+function startTimer(){
+  if(isRunning) return;
+  isRunning = true;
+  intervalId = setInterval(tick, 1000);
+  // Try to "focus" the spotify player so user can press play quickly
+  try {
+    document.getElementById('spotifyPlayer').scrollIntoView({behavior:'smooth', block:'nearest'});
+  } catch(e){}
+}
+
+function pauseTimer(){
+  if(!isRunning) return;
+  clearInterval(intervalId); intervalId = null; isRunning = false;
+}
+
+function resetTimer(){
+  pauseTimer();
+  inBreak = false;
+  timeLeft = workSeconds;
+  updateDisplay();
+}
+
+/* ======== Stats handling ======== */
+function saveStats(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); }
+function refreshStatsUI(){
+  dailyEl.textContent = stats.daily;
+  weeklyEl.textContent = stats.weekly;
+  monthlyEl.textContent = stats.monthly;
+  // subject table
+  subjectTableBody.innerHTML = "";
+  const entries = Object.entries(stats.subjects).sort((a,b)=>b[1]-a[1]);
+  if(entries.length === 0){
+    subjectTableBody.innerHTML = "<tr><td style='color:var(--muted)'>No subjects yet</td><td></td></tr>";
+  } else {
+    for(const [sub,count] of entries){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(sub)}</td><td>${count}</td>`;
+      subjectTableBody.appendChild(tr);
+    }
+  }
+}
+
+function escapeHtml(s){
+  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+function checkDateReset(){
+  const today = new Date().toDateString();
+  if(stats.lastDate !== today){
+    // daily reset only; weekly/monthly are cumulative for now
+    stats.daily = 0;
+    stats.lastDate = today;
+    saveStats();
+  }
+}
+
+/* Add session button */
+document.getElementById('addSessionBtn').addEventListener('click', ()=>{
+  const subjInput = document.getElementById('subjectInput');
+  const subj = subjInput.value.trim();
+  if(!subj) return alert("Please enter a subject name before adding a session.");
+  // increment stats
+  stats.daily += 1;
+  stats.weekly += 1;
+  stats.monthly += 1;
+  stats.subjects[subj] = (stats.subjects[subj]||0) + 1;
+  saveStats();
+  refreshStatsUI();
+  subjInput.value = "";
+});
+
+/* small notification (visual) */
+function notify(msg){
+  // use simple alert overlayless notification
+  if("Notification" in window && Notification.permission === "granted"){
+    new Notification("DEEPWORK", { body: msg });
+  } else {
+    // quick in-page ephemeral toast
+    const el = document.createElement('div');
+    el.textContent = msg;
+    el.style.position='fixed';
+    el.style.right='18px';
+    el.style.bottom='18px';
+    el.style.padding='12px 14px';
+    el.style.background='linear-gradient(90deg,var(--accent),var(--accent-2))';
+    el.style.color='#002';
+    el.style.borderRadius='10px';
+    el.style.boxShadow='0 10px 40px rgba(0,0,0,0.5)';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),3500);
+  }
+}
+
+/* init */
+checkDateReset();
+refreshStatsUI();
+updateDisplay();
+
+/* request permission for native notifications (optional) */
+if("Notification" in window && Notification.permission === "default"){
+  Notification.requestPermission().catch(()=>{});
+}
+
+/* keep localStorage fresh at midnight — check every minute */
+setInterval(checkDateReset, 60*1000);
+
+/* Accessibility: keyboard shortcuts */
+document.addEventListener('keydown',(e)=>{
+  if(e.key === ' '){ // space toggles start/pause
+    e.preventDefault();
+    if(isRunning) pauseTimer(); else startTimer();
+  }
+  if(e.key.toLowerCase() === 'r'){ resetTimer(); }
+});
+
+/* try to give helpful message about Spotify autoplay limitations */
+(function explainAutoplay(){
+  // If user clicks start we attempt to scroll player into view (done in startTimer).
+  // There's nothing reliable we can do to force play due to Spotify cross-origin policies.
+  // So we politely inform user only once if autoplay is likely blocked.
+  const seen = localStorage.getItem('deepwork_autoplay_hint');
+  if(!seen){
+    setTimeout(()=>{
+      // show ephemeral hint
+      const hint = document.createElement('div');
+      hint.innerHTML = "Music: the player contains a fixed Lofi playlist. If it doesn't start automatically, click the ▶ play inside the player.";
+      hint.style.position='fixed';
+      hint.style.left='50%'; hint.style.transform='translateX(-50%)';
+      hint.style.top='22px';
+      hint.style.background='rgba(255,255,255,0.04)';
+      hint.style.padding='10px 14px';
+      hint.style.borderRadius='8px';
+      hint.style.fontSize='13px';
+      hint.style.color='var(--muted)';
+      hint.style.border='1px solid rgba(255,255,255,0.02)';
+      document.body.appendChild(hint);
+      setTimeout(()=>hint.remove(),6000);
+      localStorage.setItem('deepwork_autoplay_hint','1');
+    },800);
+  }
+})();
+</script>
+</body>
+</html>
